@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Feni City World</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Noto Sans Bengali",sans-serif;color:#fff;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.scr{position:fixed;inset:0;display:none}
+.scr.on{display:flex}
+#splash{background:radial-gradient(#1b3a57,#050b14);align-items:center;justify-content:center;flex-direction:column;z-index:30}
+#splash h1{font-size:13vw;margin:0;letter-spacing:2px;color:#ffd54f;text-shadow:0 0 25px #ff9800;animation:pop 1.4s ease-out both}
+#splash small{opacity:.8;margin-top:8px;animation:pop 1.4s .5s ease-out both}
+#splash .tr{font-size:12vw;position:absolute;bottom:18%;animation:go 3s linear both}
+@keyframes pop{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes go{from{left:-20%}to{left:105%}}
+#load{background:#050b14;z-index:29;align-items:center;justify-content:center;flex-direction:column}
+.bar{width:70%;height:10px;background:#223;border-radius:9px;overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;width:0;background:#ffd54f;transition:width 2s linear}
+#lobby,#hud{z-index:5;pointer-events:none}
+#lobby button,#hud button,#jz{pointer-events:auto}
+.btn{border:0;border-radius:14px;padding:14px 22px;font:700 17px inherit;font-family:inherit;color:#111;background:#ffd54f;box-shadow:0 4px 0 #b8860b}
+.btn.g{background:#2e3b55;color:#fff;box-shadow:0 4px 0 #111}
+#lobby .r{position:absolute;right:16px;bottom:22px;display:flex;flex-direction:column;gap:12px;align-items:stretch;width:160px}
+#modes{display:none;flex-direction:column;gap:8px}
+#modes.on{display:flex}
+#top{position:absolute;top:10px;left:12px;font-weight:700;text-shadow:0 1px 3px #000}
+#pop,#prof{background:rgba(0,0,0,.75);z-index:40;align-items:center;justify-content:center}
+.card{background:#16233a;border:2px solid #ffd54f;border-radius:18px;padding:22px;width:86%;max-width:380px;text-align:center}
+.card h3{margin:0 0 14px;color:#ffd54f}
+.card input{width:100%;padding:13px;margin:6px 0;border-radius:10px;border:0;font:16px inherit;font-family:inherit}
+#err{color:#ff8a80;min-height:20px;font-size:14px}
+#jz{position:absolute;left:24px;bottom:28px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.4);touch-action:none}
+#jk{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,213,79,.9)}
+#job{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:8px 14px;border-radius:12px;text-align:center;font-size:14px;width:62%}
+#arr{font-size:30px;display:inline-block;color:#ffd54f}
+#cap{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);padding:10px 14px;border-radius:12px;width:56%;text-align:center;display:none;font-size:14px}
+#back{position:absolute;top:10px;right:12px}
+</style></head><body>
+<canvas id="cv"></canvas>
+
+<div class="scr on" id="splash"><h1>Feni City</h1><small>ফেনী সিটি ওয়ার্ল্ড</small><div class="tr">🚚</div></div>
+<div class="scr" id="load"><div>লোড হচ্ছে...</div><div class="bar"><i id="bi"></i></div></div>
+
+<div class="scr" id="lobby">
+ <div id="top">👤 <span id="pn">অতিথি</span></div>
+ <div class="r">
+  <div id="modes"><button class="btn g" data-m="বিকাল">☀️ বিকাল</button><button class="btn g" data-m="সন্ধ্যা">🌇 সন্ধ্যা</button><button class="btn g" data-m="রাত">🌙 রাত</button></div>
+  <button class="btn g" id="mb">মোড: বিকাল</button>
+  <button class="btn" id="sb">▶ স্টার্ট</button>
+ </div>
+</div>
+
+<div class="scr" id="hud">
+ <div id="top">৳ <span id="mo">0</span></div>
+ <div id="job"><div id="jt"></div><span id="arr">⬆</span> <span id="ds"></span></div>
+ <button class="btn g" id="back" style="padding:8px 12px;font-size:14px">🏠 লবি</button>
+ <div id="cap"></div>
+ <div id="jz"><div id="jk"></div></div>
+</div>
+
+<div class="scr" id="pop"><div class="card"><h3>⚠️ সতর্কতা</h3><p>আপনার প্রোফাইল ভেরিফিকেশন করুন</p><button class="btn" id="cont">কন্টিনিউ</button></div></div>
+<div class="scr" id="prof"><div class="card"><h3>প্রোফাইল ভেরিফিকেশন</h3>
+ <input id="fn" placeholder="আপনার নাম">
+ <input id="fm" type="tel" maxlength="11" placeholder="মোবাইল নম্বর (01XXXXXXXXX)">
+ <input id="fd" type="date">
+ <div id="err"></div><button class="btn" id="sv">সংরক্ষণ করুন</button></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// ===== Firebase config (নিজের টা বসাও; খালি থাকলেও গেম চলবে) =====
+const FB={apiKey:"",authDomain:"",projectId:"",appId:""};
+let db=null;try{if(FB.apiKey){firebase.initializeApp(FB);db=firebase.firestore()}}catch(e){}
+const $=id=>document.getElementById(id);
+const DV={welcome:"{name} ভাই, ফেনী সিটি ওয়ার্ল্ডে স্বাগতম!",pickup:"{name} ভাই, আমি অপেক্ষা করছিলাম। মালগুলো তুলে {to} এ চলুন।",deliver:"ধন্যবাদ {name} ভাই! আপনার ভাড়া {fare} টাকা।"};
+let cfg={voices:DV,objects:[]};
+let profile=null,money=0,mode='বিকাল',state='splash';
+try{profile=JSON.parse(localStorage.getItem('fcw_p'));money=+localStorage.getItem('fcw_m')||0}catch(e){}
+
+// ===== Three.js =====
+const R=new THREE.WebGLRenderer({canvas:$('cv'),antialias:false});R.setPixelRatio(Math.min(devicePixelRatio,1.5));
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(60,1,.1,500);
+const AL=new THREE.AmbientLight(0xffffff,.7),DL=new THREE.DirectionalLight(0xffffff,.8);DL.position.set(50,100,30);S.add(AL,DL);
+function rs(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+const M=c=>new THREE.MeshLambertMaterial({color:c});
+function bx(w,h,d,c,x,y,z,p){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);(p||S).add(m);return m}
+function cy(r1,r2,h,c,x,y,z,p){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,10),M(c));m.position.set(x,y,z);(p||S).add(m);return m}
+function sp(r,c,x,y,z,p){const m=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),M(c));m.position.set(x,y,z);(p||S).add(m);return m}
+let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+const rr=(a,b)=>a+rnd()*(b-a);
+
+// world
+bx(520,1,520,0x4a7c3a,0,-.5,0);
+for(let k=-3;k<=3;k++){bx(14,.1,520,0x33353a,k*60,.05,0);bx(520,.1,14,0x33353a,0,.07,k*60);bx(.5,.12,520,0xeeeeee,k*60,.1,0);bx(520,.12,.5,0xeeeeee,0,.12,k*60)}
+const walls=[],pal=[0xe0c9a6,0xc96f53,0x9fb8c9,0xd9d9d9,0xb5a642,0x8fbf8f,0xf2b5b5];
+function tree(x,z,p){const g=new THREE.Group();cy(.3,.4,2.5,0x6d4c2f,0,1.25,0,g);sp(1.8,0x2e7d32,0,3.8,0,g);g.position.set(x,0,z);(p||S).add(g);return g}
+for(let gx=-3;gx<=2;gx++)for(let gz=-3;gz<=2;gz++){const cx=gx*60+30,cz=gz*60+30;
+ for(const [ox,oz] of [[-11,-11],[11,-11],[-11,11],[11,11]]){
+  if(rnd()<.2){tree(cx+ox,cz+oz);continue}
+  const w=rr(10,18),d=rr(10,18),h=rr(8,34),x=cx+ox,z=cz+oz;
+  bx(w,h,d,pal[Math.floor(rnd()*pal.length)],x,h/2,z);bx(w+.6,.8,d+.6,0x555555,x,h,z);walls.push({x,z,w:w/2+2,d:d/2+2})}}
+// beacon + objects group
+const OB=new THREE.Group();S.add(OB);const birds=[];
+function person(c,x,z,p){const g=new THREE.Group();cy(.35,.35,1.1,c,0,.9,0,g);sp(.3,0xe0ac69,0,1.7,0,g);cy(.12,.12,.8,0x222222,-.15,.4,0,g);cy(.12,.12,.8,0x222222,.15,.4,0,g);g.position.set(x,0,z);(p||S).add(g);return g}
+function mk(t,x,z){const g=new THREE.Group();
+ if(t=='person'){person([0xc62828,0x1565c0,0x2e7d32,0x6a1b9a][Math.floor(rnd()*4)],x,z,OB);return}
+ if(t=='tree'){tree(x,z,OB);return}
+ if(t=='car'){const c=[0xd32f2f,0x1976d2,0xfbc02d,0x388e3c,0xeeeeee][Math.floor(rnd()*5)];bx(2.2,.9,4.4,c,0,.8,0,g);bx(1.8,.8,2,0x90caf9,0,1.6,-.2,g);for(const a of[-1.1,1.1])for(const b of[-1.5,1.5])cy(.45,.45,.4,0x111111,a,.45,b,g).rotation.z=Math.PI/2;g.position.set(x,0,z);g.rotation.y=rnd()*6.28;OB.add(g);return}
+ if(t=='animal'){bx(1,1,2,0xf5f5f5,0,1.1,0,g);bx(.6,.6,.7,0x8d6e63,0,1.5,1.3,g);for(const a of[-.35,.35])for(const b of[-.8,.8])bx(.2,.7,.2,0x6d4c41,a,.35,b,g);g.position.set(x,0,z);g.rotation.y=rnd()*6.28;OB.add(g);return}
+ if(t=='bird'){sp(.3,0x3949ab,0,0,0,g);bx(1.6,.05,.4,0x5c6bc0,0,0,0,g);g.position.set(x,9,z);g.userData={cx:x,cz:z,a:rnd()*6};OB.add(g);birds.push(g)}}
+function buildObjs(){while(OB.children.length)OB.remove(OB.children[0]);birds.length=0;(cfg.objects||[]).forEach(o=>mk(o.t,+o.x,+o.z))}
+
+// lobby character
+const CH=new THREE.Group();S.add(CH);
+bx(.9,1.2,.5,0x1565c0,0,2,0,CH);sp(.38,0xe0ac69,0,3.05,0,CH);bx(.8,.2,.8,0x222222,0,3.4,0,CH);
+bx(.35,1.1,.4,0x37474f,-.22,.55,0,CH);bx(.35,1.1,.4,0x37474f,.22,.55,0,CH);bx(.28,1.1,.3,0x1565c0,-.65,2,0,CH);bx(.28,1.1,.3,0x1565c0,.65,2,0,CH);
+// truck
+const T=new THREE.Group();S.add(T);
+bx(2.6,.6,6,0x444444,0,.7,0,T);bx(2.6,2,2,0xd32f2f,0,1.9,2,T);bx(2.2,.8,.1,0x90caf9,0,2.3,3.02,T);bx(2.7,1.9,3.6,0xf9a825,0,2,-1.2,T);
+for(const a of[-1.35,1.35])for(const b of[-2,0,2])cy(.55,.55,.4,0x111111,a,.55,b,T).rotation.z=Math.PI/2;
+for(const a of[-.9,.9])bx(.5,.3,.1,0xfff59d,a,1,3.05,T);
+const HL=new THREE.PointLight(0xffffff,0,60);HL.position.set(0,6,4);T.add(HL);
+const BC=new THREE.Mesh(new THREE.CylinderGeometry(3,3,70,16,1,true),new THREE.MeshBasicMaterial({color:0xffd54f,transparent:true,opacity:.35,depthWrite:false,side:2}));S.add(BC);
+
+const MODES={'বিকাল':[0x87ceeb,.75,.9,0xfff2cc,0],'সন্ধ্যা':[0xff9966,.55,.6,0xff7733,.4],'রাত':[0x060a1c,.3,.15,0x7788ff,1.1]};
+function setMode(m){mode=m;const [bg,a,d,dc,h]=MODES[m];S.background=new THREE.Color(bg);S.fog=new THREE.Fog(bg,50,m=='রাত'?130:260);AL.intensity=a;DL.intensity=d;DL.color.set(dc);HL.intensity=h;$('mb').textContent='মোড: '+m}
+setMode('বিকাল');
+
+// spots
+const SP=[["ফেনী রেলস্টেশন",-2,-2],["মহিপাল",2,-1],["ট্রাংক রোড",0,2],["সরকারি কলেজ",-1,1],["শহীদ মিনার",1,-2],["ফেনী বাজার",0,0],["ডাকবাংলো মোড়",2,2],["পুলিশ লাইন",-2,1]];
+
+// ===== state / game =====
+let h=0,v=0,job=null,jx=0,jy=0,capT=0;
+const keys={};addEventListener('keydown',e=>keys[e.key]=1);addEventListener('keyup',e=>keys[e.key]=0);
+function nm(){return profile?profile.name:'বন্ধু'}
+function say(t){t=t.replace(/\{name\}/g,nm()).replace(/\{to\}/g,job?SP[job.b][0]:'').replace(/\{fare\}/g,job&&job.fare||'');
+ const c=$('cap');c.textContent='💬 '+t;c.style.display='block';clearTimeout(capT);capT=setTimeout(()=>c.style.display='none',5000);
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='bn-BD';speechSynthesis.speak(u)}catch(e){}}
+const sx=i=>SP[i][1]*60,sz=i=>SP[i][2]*60;
+function setBeacon(i,c){BC.position.set(sx(i),35,sz(i));BC.material.color.set(c)}
+function newJob(){let a;do a=Math.floor(Math.random()*SP.length);while(Math.hypot(sx(a)-T.position.x,sz(a)-T.position.z)<30);
+ let b;do b=Math.floor(Math.random()*SP.length);while(b==a);job={a,b,s:0,fare:Math.round(100+Math.hypot(sx(a)-sx(b),sz(a)-sz(b))*1.5)};setBeacon(a,0xffd54f)}
+function goState(s){state=s;['splash','load','lobby','hud','pop','prof'].forEach(i=>$(i).classList.remove('on'));
+ if(s=='lobby'||s=='game'){$(s=='lobby'?'lobby':'hud').classList.add('on')}
+ CH.visible=s=='lobby';T.visible=s=='game';BC.visible=s=='game';
+ if(s=='game'){T.position.set(0,0,10);h=0;v=0;newJob();say(cfg.voices.welcome);$('mo').textContent=money}
+ if(s=='lobby')$('pn').textContent=profile?profile.name:'অতিথি'}
+function guard(f){return()=>{if(!profile){$('pop').classList.add('on');return}f()}}
+$('cont').onclick=()=>{$('pop').classList.remove('on');$('prof').classList.add('on')};
+$('sv').onclick=()=>{const n=$('fn').value.trim(),m=$('fm').value.trim(),d=$('fd').value;
+ if(n.length<2)return $('err').textContent='সঠিক নাম দিন';
+ if(!/^01[3-9]\d{8}$/.test(m))return $('err').textContent='সঠিক মোবাইল নম্বর দিন';
+ if(!d)return $('err').textContent='তারিখ দিন';
+ profile={name:n,mobile:m,date:d};try{localStorage.setItem('fcw_p',JSON.stringify(profile))}catch(e){}
+ try{db&&db.collection('users').doc(m).set({...profile,at:Date.now()})}catch(e){}
+ $('prof').classList.remove('on');$('err').textContent='';goState('lobby')};
+$('mb').onclick=guard(()=>$('modes').classList.toggle('on'));
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=guard(()=>{setMode(b.dataset.m);$('modes').classList.remove('on')}));
+$('sb').onclick=guard(()=>goState('game'));
+$('back').onclick=()=>{try{speechSynthesis.cancel()}catch(e){}goState('lobby')};
+
+// joystick
+const jz=$('jz'),jk=$('jk');let jid=null;
+function jm(e){const r=jz.getBoundingClientRect();let x=(e.clientX-r.left-65)/45,y=(e.clientY-r.top-65)/45;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}jx=x;jy=y;jk.style.left=40+x*40+'px';jk.style.top=40+y*40+'px'}
+jz.addEventListener('pointerdown',e=>{jid=e.pointerId;jz.setPointerCapture(jid);jm(e)});
+jz.addEventListener('pointermove',e=>{if(e.pointerId==jid)jm(e)});
+const je=e=>{if(e.pointerId==jid){jid=null;jx=jy=0;jk.style.left=jk.style.top='40px'}};
+jz.addEventListener('pointerup',je);jz.addEventListener('pointercancel',je);
+
+// loop
+let last=performance.now(),lt=0;
+function loop(now){requestAnimationFrame(loop);const dt=Math.min((now-last)/1000,.05);last=now;lt+=dt;
+ birds.forEach(b=>{const u=b.userData;u.a+=dt*.8;b.position.set(u.cx+Math.cos(u.a)*12,9+Math.sin(u.a*3),u.cz+Math.sin(u.a)*12);b.rotation.y=-u.a;b.children[1].rotation.z=Math.sin(lt*14)*.5});
+ if(state=='lobby'){CH.position.set(0,Math.sin(lt*2)*.04,0);const a=lt*.35;C.position.set(Math.sin(a)*7,3.2,Math.cos(a)*7);C.lookAt(0,2,0)}
+ if(state=='game'){let ay=-jy+(keys.ArrowUp||keys.w?1:0)-(keys.ArrowDown||keys.s?1:0),ax=jx+(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0);
+  v+=(ay*28-v)*Math.min(1,dt*2.5);h-=ax*dt*1.6*Math.max(-1,Math.min(1,v/10));
+  const ox=T.position.x,oz=T.position.z;let nx=ox+Math.sin(h)*v*dt,nz=oz+Math.cos(h)*v*dt;
+  nx=Math.max(-200,Math.min(200,nx));nz=Math.max(-200,Math.min(200,nz));
+  if(walls.some(w=>Math.abs(nx-w.x)<w.w+1.5&&Math.abs(nz-w.z)<w.d+1.5)){nx=ox;nz=oz;v*=-.3}
+  T.position.set(nx,0,nz);T.rotation.y=h;HL.position.set(0,6,4);
+  const fx=Math.sin(h),fz=Math.cos(h);C.position.lerp(new THREE.Vector3(nx-fx*14,7,nz-fz*14),Math.min(1,dt*5));C.lookAt(nx+fx*6,1.5,nz+fz*6);
+  if(job){const t=job.s?job.b:job.a,dx=sx(t)-nx,dz=sz(t)-nz,d=Math.hypot(dx,dz);
+   $('jt').textContent=(job.s?'📦 মাল নামান: ':'👤 কাস্টমার: ')+SP[t][0];$('ds').textContent=Math.round(d)+' মি';$('arr').style.transform='rotate('+(-(Math.atan2(dx,dz)-h))+'rad)';
+   if(d<9){if(!job.s){job.s=1;say(cfg.voices.pickup);setBeacon(job.b,0x66ff66)}else{money+=job.fare;try{localStorage.setItem('fcw_m',money)}catch(e){}$('mo').textContent=money;say(cfg.voices.deliver);newJob()}}}}
+ R.render(S,C)}
+requestAnimationFrame(loop);
+
+// boot: splash -> load -> lobby
+const cfgP=new Promise(res=>{setTimeout(res,3500);try{db?db.collection('config').doc('game').get().then(d=>{if(d.exists){const c=d.data();cfg.voices=Object.assign({},DV,c.voices||{});cfg.objects=c.objects||[]}res()}).catch(res):res()}catch(e){res()}});
+setTimeout(()=>{$('splash').classList.remove('on');$('load').classList.add('on');setTimeout(()=>$('bi').style.width='100%',50);
+ Promise.all([cfgP,new Promise(r=>setTimeout(r,2100))]).then(()=>{buildObjs();goState('lobby')})},3000);
+state='splash';CH.visible=false;T.visible=false;BC.visible=false;
+</script></body></html>

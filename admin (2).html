@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feni City World – VIP Control Panel</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans Bengali",sans-serif;background:#0b0f1a;color:#f5e6b3;padding:14px}
+h1{text-align:center;color:#ffd54f;text-shadow:0 0 14px #ff9800;font-size:22px;margin:6px 0 14px}
+.card{background:#141b2d;border:1px solid #ffd54f;border-radius:16px;padding:14px;margin-bottom:14px}
+input,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #444;background:#0b0f1a;color:#fff;font:15px inherit;font-family:inherit;margin:5px 0}
+button{border:0;border-radius:12px;padding:11px 14px;font:700 15px inherit;font-family:inherit;background:linear-gradient(#ffe082,#ffb300);color:#111;margin:3px}
+button.g{background:#2a3350;color:#fff}button.on{outline:3px solid #fff}
+.tabs{display:flex;gap:4px;margin-bottom:12px}.tabs button{flex:1;margin:0}
+section{display:none}section.on{display:block}
+canvas{width:100%;max-width:400px;display:block;margin:8px auto;border-radius:12px;border:2px solid #ffd54f;touch-action:manipulation}
+small{opacity:.75}#msg{text-align:center;min-height:22px;color:#9be39b}
+.u{padding:8px;border-bottom:1px solid #2a3350;font-size:14px}
+</style></head><body>
+<h1>👑 Feni City World – VIP Panel</h1>
+
+<div class="card" id="lg">
+ <b>অ্যাডমিন লগইন</b>
+ <input id="em" type="email" placeholder="ইমেইল"><input id="pw" type="password" placeholder="পাসওয়ার্ড">
+ <button id="lb">লগইন</button><div id="le" style="color:#ff8a80"></div>
+</div>
+
+<div id="pn" style="display:none">
+ <div class="tabs"><button data-t="v">🎙 ভয়েস</button><button class="g" data-t="m">🗺 ম্যাপ</button><button class="g" data-t="u">👥 ইউজার</button></div>
+
+ <section id="v" class="on card">
+  <b>কাস্টমার যা বলবে</b><br><small>{name} = ইউজারের নাম, {to} = গন্তব্য, {fare} = ভাড়া</small>
+  <label>গেম শুরুতে</label><textarea id="v1" rows="2"></textarea>
+  <label>মাল তোলার সময়</label><textarea id="v2" rows="2"></textarea>
+  <label>মাল নামানোর সময়</label><textarea id="v3" rows="2"></textarea>
+ </section>
+
+ <section id="m" class="card">
+  <b>ম্যাপে অ্যাড করুন</b><br><small>টাইপ বেছে নিচের ম্যাপে ট্যাপ করুন (ধূসর লাইন = রাস্তা)</small>
+  <div id="ty"></div>
+  <canvas id="cv" width="400" height="400"></canvas>
+  <div>মোট: <b id="cn">0</b> টি</div>
+  <button class="g" id="un">↩ শেষটা মুছুন</button><button class="g" id="cl">🗑 সব মুছুন</button>
+ </section>
+
+ <section id="u" class="card"><b>রেজিস্টার্ড ইউজার</b> <button class="g" id="ru">রিফ্রেশ</button><div id="ul"></div></section>
+
+ <button id="sv" style="width:100%;font-size:17px">💾 গেমে সেভ করুন</button>
+ <div id="msg"></div><button class="g" id="lo" style="width:100%">লগআউট</button>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// ===== গেমের index.html এর সাথে একই Firebase config বসাও =====
+const FB={apiKey:"",authDomain:"",projectId:"",appId:""};
+const $=id=>document.getElementById(id);
+let auth,db;
+try{firebase.initializeApp(FB);auth=firebase.auth();db=firebase.firestore()}catch(e){$('le').textContent='Firebase config বসাওনি'}
+const DV={welcome:"{name} ভাই, ফেনী সিটি ওয়ার্ল্ডে স্বাগতম!",pickup:"{name} ভাই, আমি অপেক্ষা করছিলাম। মালগুলো তুলে {to} এ চলুন।",deliver:"ধন্যবাদ {name} ভাই! আপনার ভাড়া {fare} টাকা।"};
+const E={person:'🧍',car:'🚗',tree:'🌳',animal:'🐄',bird:'🐦'},N={person:'মানুষ',car:'গাড়ি',tree:'গাছ',animal:'পশু',bird:'পাখি'};
+let objs=[],type='tree';
+const msg=t=>{$('msg').textContent=t;setTimeout(()=>$('msg').textContent='',3500)};
+
+$('lb').onclick=()=>auth.signInWithEmailAndPassword($('em').value,$('pw').value).catch(e=>$('le').textContent='লগইন ব্যর্থ: '+e.code);
+$('lo').onclick=()=>auth.signOut();
+auth&&auth.onAuthStateChanged(u=>{$('lg').style.display=u?'none':'block';$('pn').style.display=u?'block':'none';if(u)load()});
+
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.className='g');b.className='';
+ document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==b.dataset.t));if(b.dataset.t=='u')users()});
+
+Object.keys(E).forEach(k=>{const b=document.createElement('button');b.textContent=E[k]+' '+N[k];b.className=k==type?'on':'g';b.onclick=()=>{type=k;[...$('ty').children].forEach(c=>c.className='g');b.className='on'};$('ty').appendChild(b)});
+
+async function load(){try{const d=await db.collection('config').doc('game').get();const c=d.exists?d.data():{};const v=Object.assign({},DV,c.voices||{});
+ $('v1').value=v.welcome;$('v2').value=v.pickup;$('v3').value=v.deliver;objs=c.objects||[];draw()}catch(e){msg('লোড ব্যর্থ')}}
+
+const cv=$('cv'),x=cv.getContext('2d');
+function draw(){x.fillStyle='#16301a';x.fillRect(0,0,400,400);x.strokeStyle='#555';x.lineWidth=14;
+ for(let k=-3;k<=3;k++){const p=200+k*60;x.beginPath();x.moveTo(p,0);x.lineTo(p,400);x.moveTo(0,p);x.lineTo(400,p);x.stroke()}
+ x.font='18px sans-serif';x.textAlign='center';x.textBaseline='middle';objs.forEach(o=>x.fillText(E[o.t],o.x+200,o.z+200));$('cn').textContent=objs.length}
+cv.onclick=e=>{const r=cv.getBoundingClientRect(),s=400/r.width;objs.push({t:type,x:Math.round((e.clientX-r.left)*s-200),z:Math.round((e.clientY-r.top)*s-200)});draw()};
+$('un').onclick=()=>{objs.pop();draw()};
+$('cl').onclick=()=>{if(confirm('সব মুছবেন?')){objs=[];draw()}};
+
+$('sv').onclick=async()=>{try{await db.collection('config').doc('game').set({voices:{welcome:$('v1').value,pickup:$('v2').value,deliver:$('v3').value},objects:objs});msg('✅ সেভ হয়েছে')}catch(e){msg('❌ সেভ হয়নি: '+e.code)}};
+async function users(){try{const s=await db.collection('users').get();$('ul').innerHTML='মোট: '+s.size+s.docs.map(d=>{const u=d.data();return '<div class="u">👤 '+esc(u.name)+' — 📱 '+esc(u.mobile)+' — 📅 '+esc(u.date)+'</div>'}).join('')}catch(e){$('ul').textContent='লোড ব্যর্থ'}}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('ru').onclick=users;draw();
+</script></body></html>
