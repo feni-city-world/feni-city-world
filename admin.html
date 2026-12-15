@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feni City World – VIP Panel</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans Bengali",sans-serif;background:#0b0f1a;color:#f5e6b3;padding:14px}
+h1{text-align:center;color:#ffd54f;text-shadow:0 0 14px #ff9800;font-size:21px;margin:6px 0 14px}
+.card{background:#141b2d;border:1px solid #ffd54f;border-radius:16px;padding:14px;margin-bottom:14px}
+input,textarea{width:100%;padding:11px;border-radius:10px;border:1px solid #444;background:#0b0f1a;color:#fff;font:15px sans-serif;margin:5px 0}
+input[type=file]{padding:8px}
+button{border:0;border-radius:12px;padding:10px 14px;font:700 14px sans-serif;background:linear-gradient(#ffe082,#ffb300);color:#111;margin:3px}
+button.g{background:#2a3350;color:#fff}
+button.rec{background:#d32f2f;color:#fff}
+.tabs{display:flex;gap:4px;margin-bottom:12px}.tabs button{flex:1;margin:0}
+section{display:none}section.on{display:block}
+#cv{width:100%;display:block;margin:8px 0;border-radius:12px;border:2px solid #ffd54f;touch-action:manipulation}
+small{opacity:.75}
+.vl{border-top:1px solid #2a3350;padding-top:10px;margin-top:10px}
+#msg{text-align:center;min-height:22px;color:#9be39b;margin:6px}
+.u{padding:8px;border-bottom:1px solid #2a3350;font-size:14px}
+</style></head><body>
+<h1>👑 Feni City World – VIP Panel</h1>
+
+<div class="card" id="lg">
+ <b>অ্যাডমিন লগইন</b>
+ <input id="em" type="email" placeholder="ইমেইল">
+ <input id="pw" type="password" placeholder="পাসওয়ার্ড">
+ <button id="lb">লগইন</button>
+ <div id="le" style="color:#ff8a80"></div>
+</div>
+
+<div id="pn" style="display:none">
+ <div class="tabs">
+  <button data-t="v">🎙 ভয়েস</button>
+  <button class="g" data-t="m">🗺 ম্যাপ</button>
+  <button class="g" data-t="p">💰 দাম</button>
+  <button class="g" data-t="u">👥 ইউজার</button>
+ </div>
+
+ <section id="v" class="on card">
+  <b>গেমের ভয়েস</b><br>
+  <small>প্রতি লাইনে লেখা লিখুন, আর চাইলে নিজের গলায় রেকর্ড করুন বা mp3 দিন। রেকর্ড থাকলে সেটা বাজবে।</small>
+  <div id="voices"></div>
+  <small>{name} লিখলে ইউজারের নাম বসবে</small>
+ </section>
+
+ <section id="m" class="card">
+  <b>ম্যাপের ছবি</b><br>
+  <small>ছবি দিলে গেমের মাঠ ও মিনি-ম্যাপ এই ছবি হবে। ডিফল্ট সবুজ মাঠ থাকবে না।</small>
+  <input type="file" id="mapFile" accept="image/*">
+  <button class="g" id="mapClear">ছবি সরান</button>
+  <hr style="border-color:#2a3350">
+  <b>বস্তু বসান</b><br>
+  <small>টাইপ বেছে ম্যাপে ট্যাপ করুন</small>
+  <div id="ty"></div>
+  <canvas id="cv" width="560" height="560"></canvas>
+  <div>মোট: <b id="cn">0</b> টি</div>
+  <button class="g" id="un">↩ শেষটা মুছুন</button>
+  <button class="g" id="cl">🗑 সব মুছুন</button>
+ </section>
+
+ <section id="p" class="card">
+ <b>মার্কেটের দাম</b><br>
+ <small>টাকায় লিখুন। গেমের মার্কেটে এই দাম দেখাবে। সেভ চাপতে ভুলবেন না।</small>
+ <div id="priceBox"></div>
+ </section>
+
+ <section id="u" class="card">
+  <b>রেজিস্টার্ড ইউজার</b>
+  <button class="g" id="ru">রিফ্রেশ</button>
+  <div id="ul"></div>
+ </section>
+
+ <button id="sv" style="width:100%;font-size:17px">💾 গেমে সেভ করুন</button>
+ <div id="msg"></div>
+ <button class="g" id="lo" style="width:100%">লগআউট</button>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const FB={apiKey:"AIzaSyDV4hmweQWHMCPARslPzGaFBLeak76RktE",authDomain:"feni-city-world.firebaseapp.com",projectId:"feni-city-world",appId:"1:799978811920:web:c3b5aeac68505db6865095"};
+firebase.initializeApp(FB);
+const auth=firebase.auth(),db=firebase.firestore();
+const $=id=>document.getElementById(id);
+const DV={start:"{name} ভাই, সাবধানে চালাও! ফেনী সিটিতে স্বাগতম।",honk:"পোঁ পোঁ! সরেন সরেন!",near:"আগে যান মামা!",bomb:"ধুম! সবাই সরে যাও!",crash:"ঠাস! গাড়ি ভাঙল, জাতীয় ক্ষতি বাড়ল!",shopGreet:"আসেন ভাইয়া, কী লাগবে?",shopPrice:"ভাইয়া, এটার দাম একশো টাকা।",shopBye:"ধন্যবাদ, আবার আসবেন!"};
+const LBL={start:'গেম শুরুতে',honk:'হর্ন বাজালে',near:'সামনে গাড়ি থাকলে',bomb:'শব্দবোমায়',crash:'ধাক্কা লাগলে',shopGreet:'দোকানদার: স্বাগতম',shopPrice:'দোকানদার: দামের কথা',shopBye:'দোকানদার: বিদায়'};
+const KEYS=Object.keys(DV);
+const EMO={person:'🧍',car:'🚗',tree:'🌳',animal:'🐄',bird:'🐦',bench:'🪑',shop:'🏪',park:'🏞',village:'🏘'},NM={person:'মানুষ',car:'গাড়ি',tree:'গাছ',animal:'পশু',bird:'পাখি',bench:'বেঞ্চ',shop:'দোকান',park:'পার্ক',village:'গ্রাম'};
+const BLK=80,HALF=800,ROADS=Array.from({length:21},(_,i)=>i-10),CS=560,MAX_AUDIO=250000;
+let objs=[],type='tree',mapImg=null,mapEl=null,audio={},texts={},prices={};
+const PRICE_ITEMS=[['truck','ট্রাক',0],['taxi','ট্যাক্সি',1500],['auto','অটো রিকশা',2500],['jeep','জিপ',4000],['sport','সুপার কার',9000],['bus','বাস',6000],['tomtom','টমটম',1200],['cycle','সাইকেল',300],['bike','মোটর বাইক',3000],['panjabi','পাঞ্জাবি',0],['shirt','শার্ট',800],['uniform','ইউনিফর্ম',1800],['jacket','জ্যাকেট',3500]];
+function buildPriceUI(){const box=$('priceBox');box.innerHTML='';PRICE_ITEMS.forEach(([k,n,d])=>{const r=document.createElement('div');r.innerHTML='<label>'+n+' (ডিফল্ট '+d+')</label><input type="number" min="0" id="pr_'+k+'" value="'+(prices[k]!=null?prices[k]:d)+'">';box.appendChild(r)})}
+const msg=t=>{$('msg').textContent=t;setTimeout(()=>$('msg').textContent='',5000)};
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const w2c=v=>(v+HALF)*(CS/(HALF*2));
+
+$('lb').onclick=()=>auth.signInWithEmailAndPassword($('em').value,$('pw').value).catch(e=>$('le').textContent='লগইন ব্যর্থ: '+e.code);
+$('lo').onclick=()=>auth.signOut();
+auth.onAuthStateChanged(u=>{$('lg').style.display=u?'none':'block';$('pn').style.display=u?'block':'none';if(u)load()});
+
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tabs button').forEach(x=>x.className='g');b.className='';
+ document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==b.dataset.t));
+ if(b.dataset.t=='u')users();
+});
+
+// ===== Voices UI =====
+function buildVoiceUI(){
+ const box=$('voices');box.innerHTML='';
+ KEYS.forEach(k=>{
+  const d=document.createElement('div');d.className='vl';
+  d.innerHTML='<b>'+LBL[k]+'</b><textarea id="t_'+k+'" rows="2"></textarea>'
+   +'<div><button class="g" id="rec_'+k+'">🎤 রেকর্ড</button> <button class="g" id="pl_'+k+'">▶ শুনুন</button> <button class="g" id="del_'+k+'">🗑 মুছুন</button></div>'
+   +'<input type="file" accept="audio/*" id="up_'+k+'"><div><small id="st_'+k+'"></small></div>';
+  box.appendChild(d);
+  $('t_'+k).value=texts[k]||DV[k];
+  $('t_'+k).oninput=e=>texts[k]=e.target.value;
+  refreshStatus(k);
+  $('pl_'+k).onclick=()=>{if(audio[k])new Audio(audio[k]).play();else msg('এখনো রেকর্ড বা ফাইল নেই')};
+  $('del_'+k).onclick=()=>{delete audio[k];refreshStatus(k)};
+  $('up_'+k).onchange=e=>{const f=e.target.files[0];if(!f)return;setAudio(k,f)};
+  $('rec_'+k).onclick=()=>recordLine(k);
+ });
+}
+function refreshStatus(k){$('st_'+k).textContent=audio[k]?'✅ রেকর্ড/ফাইল আছে':'⚪ এখনো কিছু নেই, লেখা পড়ে শোনানো হবে'}
+function setAudio(k,blob){
+ const r=new FileReader();
+ r.onload=()=>{
+  if(r.result.length>MAX_AUDIO*1.4){msg('ফাইল বড়, ১০ সেকেন্ডের মধ্যে ছোট ক্লিপ দিন');return}
+  audio[k]=r.result;refreshStatus(k);msg('✅ যুক্ত হয়েছে, সেভ চাপুন');
+ };
+ r.readAsDataURL(blob);
+}
+let recorder=null,recChunks=[];
+async function recordLine(k){
+ if(recorder&&recorder.state==='recording'){recorder.stop();return}
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  recorder=new MediaRecorder(stream);recChunks=[];
+  recorder.ondataavailable=e=>{if(e.data.size)recChunks.push(e.data)};
+  recorder.onstop=()=>{
+   stream.getTracks().forEach(t=>t.stop());
+   const blob=new Blob(recChunks,{type:recorder.mimeType||'audio/webm'});
+   setAudio(k,blob);$('rec_'+k).className='g';$('rec_'+k).textContent='🎤 রেকর্ড';
+  };
+  recorder.start();
+  $('rec_'+k).className='rec';$('rec_'+k).textContent='⏹ থামান';
+  setTimeout(()=>{if(recorder&&recorder.state==='recording')recorder.stop()},10000);
+ }catch(e){msg('মাইক্রোফোন অনুমতি দিন বা ফাইল আপলোড করুন')}
+}
+
+// ===== Load =====
+async function load(){
+ try{
+  const d=await db.collection('config').doc('game').get();
+  const c=d.exists?d.data():{};
+  texts=Object.assign({},DV,c.voices||{});
+  audio=c.audio||{};
+  objs=c.objects||[];mapImg=c.mapImg||null;prices=c.prices||{};
+  mapEl=null;
+  if(mapImg){mapEl=new Image();mapEl.onload=draw;mapEl.src=mapImg}
+  buildVoiceUI();buildPriceUI();draw();
+ }catch(e){msg('লোড ব্যর্থ: '+e.code)}
+}
+
+// ===== Map image =====
+$('mapFile').addEventListener('change',e=>{
+ const f=e.target.files[0];if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{
+  const im=new Image();
+  im.onload=()=>{
+   const c=document.createElement('canvas');c.width=1200;c.height=1200;
+   c.getContext('2d').drawImage(im,0,0,1200,1200);
+   mapImg=c.toDataURL('image/jpeg',.6);
+   mapEl=new Image();mapEl.onload=draw;mapEl.src=mapImg;
+   msg('ছবি যুক্ত হয়েছে, সেভ চাপুন');
+  };
+  im.src=r.result;
+ };
+ r.readAsDataURL(f);
+});
+$('mapClear').onclick=()=>{mapImg=null;mapEl=null;draw();msg('ছবি সরানো হয়েছে, সেভ চাপুন')};
+
+// ===== Objects =====
+Object.keys(EMO).forEach(k=>{
+ const b=document.createElement('button');b.textContent=EMO[k]+' '+NM[k];b.className=k==type?'':'g';
+ b.onclick=()=>{type=k;[...$('ty').children].forEach(c=>c.className='g');b.className=''};
+ $('ty').appendChild(b);
+});
+const cv=$('cv'),cx=cv.getContext('2d');
+function draw(){
+ cx.fillStyle='#16301a';cx.fillRect(0,0,CS,CS);
+ if(mapEl&&mapEl.complete&&mapEl.naturalWidth)cx.drawImage(mapEl,0,0,CS,CS);
+ cx.strokeStyle='rgba(74,79,87,.85)';cx.lineWidth=(7*CS)/(HALF*2);
+ ROADS.forEach(k=>{const q=w2c(k*BLK);cx.beginPath();cx.moveTo(q,0);cx.lineTo(q,CS);cx.moveTo(0,q);cx.lineTo(CS,q);cx.stroke()});
+ cx.font=Math.round(CS/28)+'px sans-serif';cx.textAlign='center';cx.textBaseline='middle';
+ objs.forEach(o=>cx.fillText(EMO[o.t]||'❔',w2c(+o.x),w2c(+o.z)));
+ $('cn').textContent=objs.length;
+}
+cv.addEventListener('click',e=>{
+ const r=cv.getBoundingClientRect(),s=CS/r.width;
+ const x=(e.clientX-r.left)*s,y=(e.clientY-r.top)*s;
+ objs.push({t:type,x:Math.round(x*(HALF*2)/CS-HALF),z:Math.round(y*(HALF*2)/CS-HALF)});
+ draw();
+});
+$('un').onclick=()=>{objs.pop();draw()};
+$('cl').onclick=()=>{if(confirm('সব বস্তু মুছবেন?')){objs=[];draw()}};
+
+// ===== Save =====
+$('sv').onclick=async()=>{
+ const voices={};KEYS.forEach(k=>voices[k]=($('t_'+k)?$('t_'+k).value.trim():'')||DV[k]);
+ const pr={};PRICE_ITEMS.forEach(([k,n,d])=>{const v=$('pr_'+k);pr[k]=v?+v.value:d});
+ const data={voices,audio,objects:objs,mapImg:mapImg||null,prices:pr};
+ const size=JSON.stringify(data).length;
+ if(size>950000){msg('❌ ডেটা অনেক বড় ('+Math.round(size/1024)+' KB)। কিছু রেকর্ড বা ছবি ছোট করুন');return}
+ try{
+  await db.collection('config').doc('game').set(data);
+  msg('✅ সেভ হয়েছে, গেম রিফ্রেশ দিলে নতুন ভয়েস ও ম্যাপ আসবে');
+ }catch(e){msg('❌ সেভ হয়নি: '+e.code)}
+};
+
+// ===== Users =====
+async function users(){
+ try{
+  const s=await db.collection('users').get();
+  $('ul').innerHTML='মোট: '+s.size+s.docs.map(d=>{const u=d.data();return '<div class="u">👤 '+esc(u.name)+' — 📱 '+esc(u.mobile)+'</div>'}).join('');
+ }catch(e){$('ul').textContent='লোড ব্যর্থ: '+e.code}
+}
+$('ru').onclick=users;
+draw();
+</script></body></html>
